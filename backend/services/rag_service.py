@@ -63,6 +63,7 @@ class RAGService:
     def answer(self, question: str) -> str:
         """Retrieve relevant context and generate an answer with guardrails."""
         results = self._retrieve_with_scores(question)
+        # print(f"results: {results}")
         if not results:
             return NOT_FOUND_MESSAGE
 
@@ -70,16 +71,27 @@ class RAGService:
         for doc, distance in results:
             similarity = 1 - distance  # cosine distance to similarity
             scored.append((doc, similarity))
+
+        # print(f"scored: {scored}")
+
         top_similarity = max(sim for _, sim in scored) if scored else 0.0
         if top_similarity < self.similarity_threshold:
             return NOT_FOUND_MESSAGE
+
+        # print(f"top_similarity: {top_similarity}")
 
         context = "\n\n".join(doc.page_content for doc, _ in scored)
         if not context.strip():
             return NOT_FOUND_MESSAGE
 
+        # print(f"context: {context}")
+
         raw_response = self._chain.invoke({"context": context, "question": question}).strip()
+
+        # print(f"raw_response: {raw_response}")
         normalized = raw_response.strip()
+
+        # print(f"normalized: {normalized}")
         if normalized.lower() == NOT_FOUND_MESSAGE.lower():
             return NOT_FOUND_MESSAGE
         if top_similarity < self.similarity_threshold or not normalized:
